@@ -48,7 +48,9 @@ jobs:
         run: |
           api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" "$@"; }
           B=https://api.cloudflare.com/client/v4
-          echo "Pages domains:"; api "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" | jq -c '[.success, (.result // [] | map({name,status}))]'
+          echo "Pages domains:"; api "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" | jq -c '.result // [] | map({name,status,zone_tag,verification_data,validation_data})'
+          echo "DNS lookup:"; for t in NS CNAME A; do echo "$t stevecunningham.org/score: $(dig +short $t stevecunningham.org | tr '\n' ' ') / $(dig +short $t score.stevecunningham.org | tr '\n' ' ')"; done
+          echo "HTTP:"; curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' --max-time 15 https://score.stevecunningham.org/ || true
           if ! api "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" | jq -e --arg d "$DOMAIN" '.result // [] | map(.name) | index($d)' >/dev/null; then
             echo "Adding domain:"; api -X POST "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" -d "{\"name\":\"$DOMAIN\"}" | jq -c '{success,errors,status:.result.status}'
           fi
