@@ -111,7 +111,14 @@ async function loadBoard() {
   try { const r = await fetch("/api/board", { cache: "no-store" }); if (r.ok) B = await r.json() } catch (e) {}
   crowd = {};
   for (const [, k, h, a] of B.guesses) { const c = crowd[k] ||= { n: 0, s: {} }; c.n++; c.s[h + "–" + a] = (c.s[h + "–" + a] || 0) + 1 }
-  render(); renderBoard();
+  updateCrowd(); renderBoard();
+}
+// Crowd lines are filled in place so a reload of the leaderboard never wipes what someone is typing.
+function updateCrowd() {
+  for (const card of $("fx").querySelectorAll(".fx")) {
+    const c = crowd[card.dataset.k];
+    card.querySelector(".crowd").innerHTML = c ? `<div class="note"><span>Crowd favourite: <b>${Object.entries(c.s).sort((x, y) => y[1] - x[1])[0][0]}</b></span><span>${c.n} guess${c.n > 1 ? "es" : ""}</span></div>` : "";
+  }
 }
 let timer;
 function push() {
@@ -156,7 +163,7 @@ function renderWho() {
     $("switch").addEventListener("click", () => { st.current = ""; save(); render(); $("nm").focus() });
     if ($("leave")) $("leave").addEventListener("click", async () => {
       if (!confirm(`Remove ${st.current} and all their guesses from the shared leaderboard? They'll stay on this device.`)) return;
-      try { await api("DELETE"); delete st.keys[st.current]; save(); say("Removed from the leaderboard."); loadBoard() } catch (e) { say("Couldn't remove you just now. Please try again.") }
+      try { await api("DELETE"); delete st.keys[st.current]; save(); render(); say("Removed from the leaderboard."); loadBoard() } catch (e) { say("Couldn't remove you just now. Please try again.") }
     });
     if ($("joinNow")) $("joinNow").addEventListener("click", () => { st.keys[st.current] = newKey(); save(); render(); push() });
   }
@@ -182,11 +189,12 @@ function render() {
         <div class="guess"><input type="number" inputmode="numeric" min="0" max="20" aria-label="${esc(h)} goals" value="${v ? v[0] : ""}" ${off ? "disabled" : ""}><span>–</span><input type="number" inputmode="numeric" min="0" max="20" aria-label="${esc(a)} goals" value="${v ? v[1] : ""}" ${off ? "disabled" : ""}></div>
         <div class="tm r">${esc(a)}</div></div>
       <div class="note"><span>${v ? '<span class="ok">✓ Saved</span>' : g ? (shut ? "No guess" : "Your guess") : "Put your name in first"}</span>${st.peek ? `<span>Computer: <b>${ci}–${cj}</b></span>` : ""}</div>
-      ${crowd[k] ? `<div class="note"><span>Crowd favourite: <b>${Object.entries(crowd[k].s).sort((x, y) => y[1] - x[1])[0][0]}</b></span><span>${crowd[k].n} guess${crowd[k].n > 1 ? "es" : ""}</span></div>` : ""}
+      <div class="crowd"></div>
       ${RESULTS[k] ? `<div class="note"><span>Final score: <b>${RESULTS[k][0]}–${RESULTS[k][1]}</b></span></div>` : ""}
     </article>`;
   }
   $("fx").innerHTML = html;
+  updateCrowd();
   stats();
 }
 
