@@ -38,3 +38,23 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 97267374712e21c8af06a11bbf81b66f
           command: pages deploy dist --project-name=grand-football-score --branch=main --commit-dirty=true
+      - name: Connect score.stevecunningham.org
+        if: env.CF_TOKEN != ''
+        continue-on-error: true
+        env:
+          ACCOUNT: 97267374712e21c8af06a11bbf81b66f
+          DOMAIN: score.stevecunningham.org
+          PROJECT: grand-football-score
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" "$@"; }
+          B=https://api.cloudflare.com/client/v4
+          echo "Pages domains:"; api "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" | jq -c '[.success, (.result // [] | map({name,status}))]'
+          if ! api "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" | jq -e --arg d "$DOMAIN" '.result // [] | map(.name) | index($d)' >/dev/null; then
+            echo "Adding domain:"; api -X POST "$B/accounts/$ACCOUNT/pages/projects/$PROJECT/domains" -d "{\"name\":\"$DOMAIN\"}" | jq -c '{success,errors,status:.result.status}'
+          fi
+          ZONE=$(api "$B/zones?name=stevecunningham.org" | jq -r '.result[0].id // empty')
+          if [ -z "$ZONE" ]; then echo "Token can't see the stevecunningham.org zone, so the DNS record must be added by hand."; exit 0; fi
+          echo "DNS records for $DOMAIN:"; api "$B/zones/$ZONE/dns_records?name=$DOMAIN" | jq -c '{success,errors,records:[.result[]?|{type,content,proxied}]}'
+          if [ "$(api "$B/zones/$ZONE/dns_records?name=$DOMAIN" | jq '.result | length')" = "0" ]; then
+            echo "Creating CNAME:"; api -X POST "$B/zones/$ZONE/dns_records" -d "{\"type\":\"CNAME\",\"name\":\"$DOMAIN\",\"content\":\"$PROJECT.pages.dev\",\"proxied\":true}" | jq -c '{success,errors}'
+          fi
