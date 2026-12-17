@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just For Fun! Predict the score – The Grand Football Score Prediction</title>
+<meta name="description" content="A free, just-for-fun score guessing game. Put your name in, guess the score for every Premier League, Championship, League One and League Two festive fixture, and see how you compare with the computer. No money, no betting.">
+<meta property="og:title" content="Just For Fun! Predict the score">
+<meta property="og:description" content="Guess every festive fixture in England's top four divisions and see how you compare with the computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f3d2e'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23e8ff3a' stroke-width='4'/%3E%3Cpath d='M32 15v34M15 32h34' stroke='%23e8ff3a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="home"><div class="wrap"><a href="https://stevecunningham.org/">← stevecunningham.org</a><a href="./">Back to the predictions</a></div></div>
+<header>
+  <div class="wrap">
+    <p class="kick">Just for fun · no money, no betting</p>
+    <h1>Predict <span>the Score</span></h1>
+    <p class="sub">Think you can beat the computer? Put your name in, pick a division and a round, then type your score for each match. Your guesses save as you go.</p>
+    <div class="who" id="who"></div>
+    <div class="divs" id="divs"></div>
+    <div class="board">
+      <div><div class="num" id="bRound">–</div><div class="small">Guessed this round</div></div>
+      <div><div class="num" id="bAll">–</div><div class="small">Guesses in all divisions</div></div>
+      <div><div class="num" id="bAgree">–</div><div class="small" id="bAgreeL">Same result as the computer</div></div>
+    </div>
+    <nav class="rounds" role="tablist" id="tabs" aria-label="Round"></nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="divhead"><h2 id="dName"></h2><label class="chk small"><input type="checkbox" id="peek"> Show the computer's prediction</label></div>
+  <p class="datanote">Type a score for each match. Once a match kicks off its guesses are closed. Tick the box above if you want to see what the computer thinks, or leave it off and make up your own mind.</p>
+  <div class="grid" id="fx"></div>
+
+  <section>
+    <h2>Your predictions</h2>
+    <div class="mine">
+      <div id="mine"><p class="small">Put your name in at the top to start.</p></div>
+      <div class="row">
+        <button class="btn" id="share">Copy my predictions</button>
+        <button class="btn ghost" id="clear">Clear my guesses</button>
+        <span class="small" id="msg" role="status"></span>
+      </div>
+    </div>
+    <p class="small">Your name and guesses stay in this browser on this device. Nothing is sent to us or anyone else. Use "Copy my predictions" to paste them into a group chat and compare with friends. This is a game for fun, not betting.</p>
+  </section>
+</main>
+<footer><div class="wrap">The Grand Football Score Prediction is part of <a href="https://stevecunningham.org/">stevecunningham.org</a>. Stats snapshot 17 December 2026.<br />Site built by <a href="https://foothillsdigital.uk/" target="_blank" rel="noopener">Foothills Digital</a>.</div></footer>
+<script src="pl.js"></script>
+<script src="efl.js"></script>
+<script src="model.js"></script>
+<script src="divisions.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const dayFmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const shortDay = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const OPTS = { wxg: .6, wform: .15, home: .24, inj: true, shrink: 4, rho: -.06 };
+const byId = Object.fromEntries(DIVS.map(d => [d.id, d]));
+const R = Object.fromEntries(DIVS.map(d => [d.id, Model.ratings(d, OPTS)]));
+const key = (d, f) => [d.id, f[1], f[3], f[4]].join("|");
+// Fixture times are UK time; the festive period is all GMT, so UK time = UTC.
+const started = f => Date.now() >= Date.parse(f[1] + "T" + f[2] + ":00Z");
+const res = (h, a) => h > a ? "H" : h < a ? "A" : "D";
+const nameOf = (d, c) => R[d.id].by[c].name;
+
+let st = { players: {}, current: "", div: DIVS[0].id, rd: {}, peek: false };
+try { Object.assign(st, JSON.parse(localStorage.getItem("gfsp-fun") || "{}")) } catch (e) {}
+for (const d of DIVS) if (!d.rounds.some(r => r[0] === st.rd[d.id])) {
+  const open = d.rounds.find(r => d.fixtures.some(f => f[0] === r[0] && !started(f)));
+  st.rd[d.id] = (open || d.rounds[0])[0];
+}
+if (!byId[st.div]) st.div = DIVS[0].id;
+const save = () => { try { localStorage.setItem("gfsp-fun", JSON.stringify(st)) } catch (e) {} };
+const mine = () => st.current ? (st.players[st.current] ||= {}) : null;
+const comp = (d, f) => { const p = Model.predict(d, R[d.id], f, OPTS); return p.pick };
+
+function renderWho() {
+  const names = Object.keys(st.players).sort();
+  if (!st.current) {
+    $("who").innerHTML = `<form id="nameForm" class="row"><div><label for="nm">Your name</label><input id="nm" maxlength="30" autocomplete="given-name" placeholder="e.g. Steve" required></div><button class="btn">Start guessing</button>
+      ${names.length ? `<div><label for="pick">Or carry on as</label><select id="pick"><option value="">Choose…</option>${names.map(n => `<option>${esc(n)}</option>`).join("")}</select></div>` : ""}</form>`;
+    $("nameForm").addEventListener("submit", e => { e.preventDefault(); const n = $("nm").value.trim().replace(/\s+/g, " "); if (n) setPlayer(n) });
+    if ($("pick")) $("pick").addEventListener("change", e => e.target.value && setPlayer(e.target.value));
+  } else {
+    $("who").innerHTML = `<div><label>Playing as</label><div class="hi">${esc(st.current)}</div></div><button class="btn ghost" id="switch" style="color:var(--chalk);border-color:rgba(255,255,255,.3)">Change name</button>`;
+    $("switch").addEventListener("click", () => { st.current = ""; save(); render(); $("nm").focus() });
+  }
+}
+function setPlayer(n) { st.players[n] ||= {}; st.current = n; save(); render() }
+
+function render() {
+  const div = byId[st.div], r = st.rd[div.id], g = mine();
+  renderWho();
+  $("peek").checked = st.peek;
+  $("divs").innerHTML = DIVS.map(d => `<button data-d="${d.id}" aria-pressed="${d === div}"><b>${d.name}</b><span>${d.tier} · ${d.fixtures.length} matches</span></button>`).join("");
+  $("tabs").innerHTML = div.rounds.map(([n, l, s]) => `<button role="tab" data-r="${n}" aria-selected="${n === r}">${l}<small>${s}</small></button>`).join("");
+  $("dName").textContent = div.name + " · " + div.rounds.find(x => x[0] === r)[1];
+  const L = div.fixtures.filter(f => f[0] === r);
+  let html = "", last = "";
+  for (const f of L) {
+    if (f[1] !== last) { html += `<div class="day">${dayFmt(f[1])}</div>`; last = f[1] }
+    const k = key(div, f), v = g && g[k], shut = started(f), off = !g || shut;
+    const [ci, cj] = comp(div, f), h = nameOf(div, f[3]), a = nameOf(div, f[4]);
+    html += `<article class="fx${v ? " done" : ""}" data-k="${esc(k)}">
+      <div class="small">Kick-off ${f[2]} UK${shut ? ' · <span class="pill">Kicked off</span>' : ""}</div>
+      <div class="top"><div class="tm">${esc(h)}</div>
+        <div class="guess"><input type="number" inputmode="numeric" min="0" max="20" aria-label="${esc(h)} goals" value="${v ? v[0] : ""}" ${off ? "disabled" : ""}><span>–</span><input type="number" inputmode="numeric" min="0" max="20" aria-label="${esc(a)} goals" value="${v ? v[1] : ""}" ${off ? "disabled" : ""}></div>
+        <div class="tm r">${esc(a)}</div></div>
+      <div class="note"><span>${v ? '<span class="ok">✓ Saved</span>' : g ? (shut ? "No guess" : "Your guess") : "Put your name in first"}</span>${st.peek ? `<span>Computer: <b>${ci}–${cj}</b></span>` : ""}</div>
+    </article>`;
+  }
+  $("fx").innerHTML = html;
+  stats();
+}
+
+function stats() {
+  const div = byId[st.div], g = mine(), L = div.fixtures.filter(f => f[0] === st.rd[div.id]);
+  const n = g ? L.filter(f => g[key(div, f)]).length : 0;
+  $("bRound").textContent = g ? `${n} / ${L.length}` : "–";
+  const all = g ? Object.keys(g).length : 0;
+  $("bAll").textContent = g ? all : "–";
+  let same = 0;
+  if (g) for (const d of DIVS) for (const f of d.fixtures) { const v = g[key(d, f)]; if (v) { const [ci, cj] = comp(d, f); if (res(v[0], v[1]) === res(ci, cj)) same++ } }
+  $("bAgree").textContent = g && all ? `${same} / ${all}` : "–";
+  renderMine();
+}
+
+function lines() {
+  const g = mine(); if (!g) return [];
+  const out = [];
+  for (const d of DIVS) {
+    const fs = d.fixtures.filter(f => g[key(d, f)]);
+    if (!fs.length) continue;
+    out.push({ head: d.name, items: fs.map(f => { const v = g[key(d, f)]; return `${shortDay(f[1])}: ${nameOf(d, f[3])} ${v[0]}–${v[1]} ${nameOf(d, f[4])}` }) });
+  }
+  return out;
+}
+function renderMine() {
+  if (!st.current) { $("mine").innerHTML = `<p class="small">Put your name in at the top to start.</p>`; return }
+  const L = lines();
+  $("mine").innerHTML = L.length ? `<h3>${esc(st.current)}'s guesses</h3>` + L.map(s => `<p><b>${esc(s.head)}</b></p><ul>${s.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`).join("")
+    : `<p class="small">No guesses yet, ${esc(st.current)}. Type a score in any match above.</p>`;
+}
+
+$("fx").addEventListener("input", e => {
+  const card = e.target.closest(".fx"), g = mine(); if (!card || !g) return;
+  const [x, y] = card.querySelectorAll("input");
+  const ok = s => /^\d{1,2}$/.test(s) && +s <= 20;
+  if (ok(x.value) && ok(y.value)) g[card.dataset.k] = [+x.value, +y.value];
+  else delete g[card.dataset.k];
+  const v = g[card.dataset.k];
+  card.classList.toggle("done", !!v);
+  card.querySelector(".note span").innerHTML = v ? '<span class="ok">✓ Saved</span>' : "Your guess";
+  save(); stats();
+});
+$("divs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st.div = b.dataset.d; save(); render() });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st.rd[st.div] = +b.dataset.r; save(); render() });
+$("peek").addEventListener("change", e => { st.peek = e.target.checked; save(); render() });
+const say = t => { $("msg").textContent = t; setTimeout(() => $("msg").textContent = "", 4000) };
+$("share").addEventListener("click", async () => {
+  const L = lines(); if (!L.length) return say("No guesses to copy yet.");
+  const text = `${st.current}'s score predictions ⚽\n\n` + L.map(s => s.head + "\n" + s.items.join("\n")).join("\n\n") + `\n\nHave a go: ${location.href.split("#")[0]}`;
+  try { await navigator.clipboard.writeText(text); say("Copied. Paste it wherever you like.") } catch (e) { say("Couldn't copy on this device.") }
+});
+$("clear").addEventListener("click", () => {
+  if (!st.current) return;
+  if (!confirm(`Clear all of ${st.current}'s guesses on this device?`)) return;
+  st.players[st.current] = {}; save(); render(); say("Guesses cleared.");
+});
+render();
+}
+</script>
+</body>
+</html>

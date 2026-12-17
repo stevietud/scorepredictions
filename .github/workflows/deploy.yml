@@ -2,11 +2,11 @@ name: Deploy to Cloudflare Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   workflow_dispatch:
 
 concurrency:
-  group: cloudflare-pages
+  group: cloudflare-pages-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
         if: env.CF_TOKEN != ''
       - name: Stage site files
         if: env.CF_TOKEN != ''
-        run: mkdir dist && cp index.html pl.js efl.js model.js divisions.js dist/
+        run: mkdir dist && cp index.html fun.html style.css pl.js efl.js model.js divisions.js dist/
       - name: Create Pages project (first run only)
         if: env.CF_TOKEN != ''
         continue-on-error: true
@@ -37,9 +37,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 97267374712e21c8af06a11bbf81b66f
-          command: pages deploy dist --project-name=grand-football-score --branch=main --commit-dirty=true
+          command: pages deploy dist --project-name=grand-football-score --branch=${{ github.ref_name }} --commit-dirty=true
       - name: Connect score.stevecunningham.org
-        if: env.CF_TOKEN != ''
+        if: env.CF_TOKEN != '' && github.ref_name == 'main'
         continue-on-error: true
         env:
           ACCOUNT: 97267374712e21c8af06a11bbf81b66f
