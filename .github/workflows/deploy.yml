@@ -22,7 +22,7 @@ jobs:
         if: env.CF_TOKEN != ''
       - name: Stage site files
         if: env.CF_TOKEN != ''
-        run: mkdir dist && cp index.html fun.html style.css pl.js efl.js model.js divisions.js dist/
+        run: mkdir dist && cp index.html fun.html style.css results.js pl.js efl.js model.js divisions.js dist/
       - name: Create Pages project (first run only)
         if: env.CF_TOKEN != ''
         continue-on-error: true

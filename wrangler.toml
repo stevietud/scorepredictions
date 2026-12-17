@@ -1,0 +1,10 @@
+# Cloudflare Pages config, read by `wrangler pages deploy`. Functions live in functions/.
+name = "grand-football-score"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "score-fun"
+database_id = "470f4bb8-4718-4478-b6de-20d09ac19db9"
+migrations_dir = "migrations"
