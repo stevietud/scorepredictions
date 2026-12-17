@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS guesses (player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE, fixture TEXT NOT NULL, h INTEGER NOT NULL, a INTEGER NOT NULL, PRIMARY KEY (player_id, fixture));
+CREATE INDEX IF NOT EXISTS guesses_fixture ON guesses(fixture);
