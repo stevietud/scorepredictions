@@ -1,0 +1,40 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Check for Cloudflare token
+        if: env.CF_TOKEN == ''
+        run: echo "::warning::CLOUDFLARE_API_TOKEN secret is not set, so nothing was deployed."
+      - uses: actions/checkout@v4
+        if: env.CF_TOKEN != ''
+      - name: Stage site files
+        if: env.CF_TOKEN != ''
+        run: mkdir dist && cp index.html pl.js efl.js model.js divisions.js dist/
+      - name: Create Pages project (first run only)
+        if: env.CF_TOKEN != ''
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 97267374712e21c8af06a11bbf81b66f
+          command: pages project create grand-football-score --production-branch=main
+      - name: Deploy
+        if: env.CF_TOKEN != ''
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 97267374712e21c8af06a11bbf81b66f
+          command: pages deploy dist --project-name=grand-football-score --branch=main --commit-dirty=true
