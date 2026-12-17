@@ -137,8 +137,12 @@ function renderBoard() {
 const mine = () => st.current ? (st.players[st.current] ||= {}) : null;
 const comp = (d, f) => { const p = Model.predict(d, R[d.id], f, OPTS); return p.pick };
 
+let whoKey = "";
 function renderWho() {
   const names = Object.keys(st.players).sort();
+  const wk = JSON.stringify([st.current, joined(), names]);
+  if (wk === whoKey) return; // don't wipe a half-typed name when the leaderboard reloads
+  whoKey = wk;
   if (!st.current) {
     $("who").innerHTML = `<form id="nameForm" class="row"><div><label for="nm">Your name</label><input id="nm" maxlength="30" autocomplete="given-name" placeholder="e.g. Steve" required></div><button class="btn">Start guessing</button>
       <label class="chk" style="color:var(--chalk);width:100%"><input type="checkbox" id="join"> Put me on the shared leaderboard. My name and guesses will be public on this page (<a href="#privacy" style="color:var(--acc)">privacy</a>).</label>
