@@ -184,13 +184,13 @@ function render() {
     const k = key(div, f), v = g && g[k], shut = started(f), off = !g || shut;
     const [ci, cj] = comp(div, f), h = nameOf(div, f[3]), a = nameOf(div, f[4]);
     html += `<article class="fx${v ? " done" : ""}" data-k="${esc(k)}">
-      <div class="small">Kick-off ${f[2]} UK${shut ? ' · <span class="pill">Kicked off</span>' : ""}</div>
+      <div class="small">Kick-off ${f[2]} UK${RESULTS[k] ? ' · <span class="pill">Full time</span>' : shut ? ' · <span class="pill">Kicked off</span>' : ""}</div>
       <div class="top"><div class="tm">${esc(h)}</div>
         <div class="guess"><input type="number" inputmode="numeric" min="0" max="20" aria-label="${esc(h)} goals" value="${v ? v[0] : ""}" ${off ? "disabled" : ""}><span>–</span><input type="number" inputmode="numeric" min="0" max="20" aria-label="${esc(a)} goals" value="${v ? v[1] : ""}" ${off ? "disabled" : ""}></div>
         <div class="tm r">${esc(a)}</div></div>
       <div class="note"><span>${v ? '<span class="ok">✓ Saved</span>' : g ? (shut ? "No guess" : "Your guess") : "Put your name in first"}</span>${st.peek ? `<span>Computer: <b>${ci}–${cj}</b></span>` : ""}</div>
       <div class="crowd"></div>
-      ${RESULTS[k] ? `<div class="note"><span>Final score: <b>${RESULTS[k][0]}–${RESULTS[k][1]}</b></span></div>` : ""}
+      ${RESULTS[k] ? ftBand(RESULTS[k], v) : ""}
     </article>`;
   }
   $("fx").innerHTML = html;
@@ -198,6 +198,12 @@ function render() {
   stats();
 }
 
+// Full-time band: the real score, and the points this guess earned.
+function ftBand([rh, ra], v) {
+  let pts = "";
+  if (v) { const p = v[0] === rh && v[1] === ra ? 3 : res(v[0], v[1]) === res(rh, ra) ? 1 : 0; pts = `<span class="pts p${p}">${p === 3 ? "+3 Exact score!" : p === 1 ? "+1 Right result" : "0 points"}</span>` }
+  return `<div class="ft"><span><span class="lbl">Final score</span> <span class="num">${rh}–${ra}</span></span>${pts}</div>`;
+}
 function stats() {
   const div = byId[st.div], g = mine(), L = div.fixtures.filter(f => f[0] === st.rd[div.id]);
   const n = g ? L.filter(f => g[key(div, f)]).length : 0;
