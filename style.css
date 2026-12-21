@@ -103,3 +103,9 @@ footer a{color:var(--acc)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 .who .chk{font-size:14px;margin-top:4px}
 .who .chk input{width:22px;height:22px;min-height:0;padding:0;flex:none}
+.ft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--pitch);color:var(--chalk)}
+.ft .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b8cabe;font-weight:600}
+.ft .num{font-size:30px;color:var(--acc)}
+.ft .pts{font-weight:700;font-size:14px;border-radius:999px;padding:2px 10px;background:rgba(255,255,255,.12);white-space:nowrap}
+.ft .pts.p3{background:var(--acc);color:#0b1f17}
+.ft .pts.p1{background:#4fd58f;color:#0b1f17}

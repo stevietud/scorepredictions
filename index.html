@@ -74,6 +74,7 @@
 <script src="efl.js"></script>
 <script src="model.js"></script>
 <script src="divisions.js"></script>
+<script src="results.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -115,6 +116,7 @@ function render() {
       <div class="bar" role="img" aria-label="Home win ${pc(p.H)}, draw ${pc(p.D)}, away win ${pc(p.A)}"><i ${w(p.H)}>${pc(p.H)}</i><i ${w(p.D)}>${pc(p.D)}</i><i ${w(p.A)}>${pc(p.A)}</i></div>
       <div class="lg"><span>Home win</span><span>Draw</span><span>Away win</span></div>
       <div class="st"><div><b>${p.lh.toFixed(2)}–${p.la.toFixed(2)}</b><span>Exp. goals</span></div><div><b>${pc(p.btts)}</b><span>Both score</span></div><div><b>${pc(p.o25)}</b><span>Over 2.5</span></div><div><b>${p.top.map(t => t[0] + "-" + t[1]).join(" ")}</b><span>Top 3 scores</span></div></div>
+      ${(R2 => R2 ? `<div class="ft"><span><span class="lbl">Final score</span> <span class="num">${R2[0]}–${R2[1]}</span></span><span class="pts p${R2[0] === i && R2[1] === j ? 3 : (R2[0] > R2[1]) - (R2[0] < R2[1]) === (i > j) - (i < j) ? 1 : 0}">${R2[0] === i && R2[1] === j ? "Exact score!" : (R2[0] > R2[1]) - (R2[0] < R2[1]) === (i > j) - (i < j) ? "Right result" : "Model missed"}</span></div>` : "")(RESULTS[[div.id, p.date, p.h.code, p.a.code].join("|")])}
       ${mh.length || ma.length ? `<p class="inj">Missing: ${[mh.length ? p.h.name + ": " + mh.join(", ") : "", ma.length ? p.a.name + ": " + ma.join(", ") : ""].filter(Boolean).map(esc).join(". ")}</p>` : ""}
     </article>`;
   }
