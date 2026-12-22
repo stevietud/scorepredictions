@@ -13,6 +13,7 @@ const RESULTS = {
 "premier-league|2026-12-20|SUN|CRY": [2, 2],
 "premier-league|2026-12-20|NFO|EVE": [2, 1],
 "premier-league|2026-12-20|ARS|MUN": [3, 2],
+"premier-league|2026-12-21|CHE|AVL": [0, 2],
 "championship|2026-12-18|West Bromwich Albion|Sheffield United": [2, 0],
 "championship|2026-12-19|Birmingham City|West Ham United": [0, 2],
 "championship|2026-12-19|Bristol City|Cardiff City": [1, 4],
