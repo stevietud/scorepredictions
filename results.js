@@ -38,6 +38,7 @@ const RESULTS = {
 "league-one|2026-12-19|Stockport County|Milton Keynes Dons": [2, 0],
 "league-one|2026-12-19|Wigan Athletic|Peterborough United": [1, 1],
 "league-one|2026-12-19|Wycombe Wanderers|Doncaster Rovers": [0, 1],
+"league-one|2026-12-22|Mansfield Town|Leyton Orient": [1, 1],
 "league-two|2026-12-17|Crewe Alexandra|Salford City": [1, 1],
 "league-two|2026-12-19|Northampton Town|Exeter City": [2, 2],
 "league-two|2026-12-19|Accrington Stanley|Chesterfield": [3, 1],
