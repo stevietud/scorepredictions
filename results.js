@@ -94,4 +94,7 @@ const RESULTS = {
 "league-two|2026-12-26|Salford City|Grimsby Town": [1, 1],
 "league-two|2026-12-26|Shrewsbury Town|Swindon Town": [0, 1],
 "league-two|2026-12-26|Tranmere Rovers|Accrington Stanley": [3, 0],
+"premier-league|2026-12-27|COV|CHE": [1, 3],
+"premier-league|2026-12-27|MUN|NFO": [2, 0],
+"premier-league|2026-12-27|CRY|ARS": [1, 1],
 };
